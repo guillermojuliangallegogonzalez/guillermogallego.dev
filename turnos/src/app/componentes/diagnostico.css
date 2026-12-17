@@ -1,0 +1,11 @@
+:host { display: grid; gap: 18px; align-content: start; min-width: 0; }
+h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+.nota { font-size: 17px; color: var(--tenue); max-width: 58ch; }
+.imposible { display: grid; gap: 10px; padding: 18px 20px; border-radius: var(--radio-s); background: color-mix(in oklab, var(--cobre-vivo) 13%, var(--superficie)); font-size: 17px; line-height: 1.45; }
+strong { font-weight: 600; }
+
+ul { list-style: none; padding: 4px; margin: -4px; display: grid; gap: 6px; max-height: 470px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #4b5a60 transparent; }
+button { width: 100%; min-height: 48px; padding: 11px 16px; border-radius: var(--radio-s); background: var(--superficie-2); text-align: left; font-size: 16px; line-height: 1.4; transition: background-color 0.2s; }
+button:hover:enabled { background: color-mix(in oklab, var(--tinta) 15%, var(--superficie)); }
+button:focus-visible { outline-offset: 1px; }
+button:disabled { cursor: progress; }

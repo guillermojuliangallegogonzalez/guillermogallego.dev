@@ -1,0 +1,31 @@
+<h3 id="titulo-resumen">Cómo queda para cada persona</h3>
+<div class="marco" tabindex="0" role="region" aria-labelledby="titulo-resumen">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Persona</th>
+        <th scope="col" class="cifra">Turnos</th>
+        <th scope="col" class="cifra">Noches</th>
+        <th scope="col" class="cifra">Fin de semana</th>
+        <th scope="col" class="cifra">Libres sueltos</th>
+        <th scope="col">Ha pedido</th>
+        <th scope="col">Resultado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fila of filas(); track fila.nombre) {
+        <tr>
+          <th scope="row">{{ fila.nombre }}</th>
+          <td class="cifra" [class.pasa]="fila.turnos > fila.maxTurnos">
+            {{ fila.turnos }} de {{ fila.maxTurnos }}
+          </td>
+          <td class="cifra">{{ fila.noches }}</td>
+          <td class="cifra">{{ fila.findes }}</td>
+          <td class="cifra">{{ fila.libresSueltos }}</td>
+          <td class="pide">{{ fila.pide }}</td>
+          <td>{{ fila.balance }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

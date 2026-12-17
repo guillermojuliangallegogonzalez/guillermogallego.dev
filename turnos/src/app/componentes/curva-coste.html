@@ -1,0 +1,40 @@
+@if (puntos().length > 0) {
+  <figure>
+    <figcaption>
+      <span class="clave mejor">Mejor coste</span>
+      <span class="clave probando">Probando</span>
+    </figcaption>
+    <div class="grafica">
+      @for (marca of marcas(); track $index) {
+        <span class="marca" aria-hidden="true" [style.top.%]="marca.posicion">{{
+          marca.texto
+        }}</span>
+      }
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="'Curva de coste. ' + lectura().texto"
+        (pointermove)="senalar($event)"
+        (pointerdown)="senalar($event)"
+        (pointerleave)="soltar()"
+      >
+        @for (marca of marcas(); track $index) {
+          <line
+            class="guia"
+            x1="0"
+            x2="100"
+            [attr.y1]="marca.posicion"
+            [attr.y2]="marca.posicion"
+          />
+        }
+        <polyline class="probando" [attr.points]="lineas().probando" />
+        <polyline class="mejor" [attr.points]="lineas().mejor" />
+        @if (lectura().x !== null) {
+          <line class="cursor" y1="0" y2="100" [attr.x1]="lectura().x" [attr.x2]="lectura().x" />
+        }
+      </svg>
+    </div>
+    <p>{{ lectura().texto }}</p>
+  </figure>
+}

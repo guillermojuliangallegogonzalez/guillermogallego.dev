@@ -1,0 +1,64 @@
+@if (estado.panelAbierto()) {
+  <div class="titulo">
+    <div>
+      <h3>{{ titulo() }}</h3>
+      <p>{{ dia() }}</p>
+    </div>
+    <button type="button" class="boton suave chico" (click)="cerrar.emit()">Cerrar</button>
+  </div>
+
+  @let celda = estado.celdaActiva();
+  @if (celda !== null && !estado.ocupado()) {
+    <div class="opciones" role="group" aria-label="Turno">
+      @for (opcion of opciones(); track opcion.turno) {
+        <button
+          #boton
+          type="button"
+          [attr.aria-pressed]="opcion.elegido"
+          (click)="estado.poner(celda, opcion.turno)"
+        >
+          <span class="muestra" [class]="'turno-' + opcion.turno" aria-hidden="true">{{
+            opcion.letra
+          }}</span>
+          <span class="nombre">{{ opcion.nombre }}</span>
+          <span class="efecto">{{ opcion.efecto }}</span>
+        </button>
+      }
+    </div>
+    <div class="marcas">
+      <button
+        type="button"
+        class="boton suave chico"
+        [attr.aria-pressed]="fijado()"
+        (click)="estado.alternarFijado(celda)"
+      >
+        {{ fijado() ? 'Soltar turno' : 'Fijar turno' }}
+      </button>
+      <button
+        type="button"
+        class="boton suave chico"
+        [attr.aria-pressed]="ausente()"
+        (click)="estado.alternarAusencia(celda)"
+      >
+        {{ ausente() ? 'Quitar ausencia' : 'Marcar ausencia' }}
+      </button>
+    </div>
+  }
+
+  <div class="motivos">
+    @for (frase of estado.explicacion(); track frase) {
+      <p>{{ frase }}</p>
+    } @empty {
+      <p class="bien">
+        {{
+          celda === null ? 'Este turno está cubierto.' : 'Aquí no se incumple ninguna regla dura.'
+        }}
+      </p>
+    }
+    @if (peticion()) {
+      <p class="bien">{{ peticion() }}</p>
+    }
+  </div>
+} @else {
+  <p class="vacio">Pulsa una casilla para cambiar su turno, fijarlo o marcar una ausencia.</p>
+}

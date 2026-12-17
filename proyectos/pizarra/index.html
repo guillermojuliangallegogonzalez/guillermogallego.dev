@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pizarra compartida sin conexión · Guillermo Gallego</title>
+  <meta name="description" content="Dos pizarras que se sincronizan solas aunque se corte la red: un CRDT escrito en TypeScript sin librerías, con deshacer por persona y red simulada.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/estilo/proyecto.css">
+  <link rel="stylesheet" href="/src/pizarra/pizarra.css">
+  <script type="module" src="/src/pizarra/main.ts"></script>
+</head>
+<body>
+  <a class="saltar" href="#demo">Saltar a la demostración</a>
+  <header class="cabecera"><a href="/">Guillermo Gallego</a><nav aria-label="Principal"><a href="/#proyectos">Proyectos</a><a href="/#contacto">Contacto</a></nav></header>
+  <main>
+    <div class="presenta">
+      <h1>Una pizarra que sobrevive sin conexión</h1>
+      <p>Ana y Leo dibujan en el mismo sitio. Córtales la red, sigue dibujando en las dos y vuelve a conectarlos: todo se junta sin perder ningún trazo.</p>
+    </div>
+
+    <section class="demo" id="demo" aria-label="Demostración">
+      <noscript><p class="sin-js">Esta demostración necesita JavaScript.</p></noscript>
+      <div class="mando">
+        <p id="estado" role="status">Dibuja en cualquiera de las dos pizarras y mira la otra.</p>
+        <button class="boton" id="ver-ejemplo" type="button" disabled>Ver un ejemplo</button>
+      </div>
+
+      <div class="pareja">
+        <div id="hueco-ana"></div>
+        <div class="cable"><canvas id="hilo" aria-hidden="true"></canvas></div>
+        <div id="hueco-leo"></div>
+      </div>
+
+      <div class="historia">
+        <div class="historia-cabecera">
+          <h2>Historia de los cambios</h2>
+          <p class="leyenda"><span class="ana">Ana</span><span class="leo">Leo</span></p>
+        </div>
+        <div id="linea" role="img" aria-label="Línea temporal con un punto por cada cambio. Los hilos de Ana y Leo se separan durante un corte y se unen al sincronizarse."></div>
+        <div id="union" data-estado="poniendose">
+          <p>Huella de Ana <code id="huella-ana" translate="no">········</code></p>
+          <p id="union-texto">Cargando…</p>
+          <p>Huella de Leo <code id="huella-leo" translate="no">········</code></p>
+        </div>
+      </div>
+
+      <div class="plegables">
+        <details id="detalle-red">
+          <summary>Estropear la red</summary>
+          <div class="condiciones">
+            <div><label for="c-latencia">Latencia mínima</label><output for="c-latencia"></output><input id="c-latencia" data-condicion="latencia" type="range" min="0" max="2000" step="20"></div>
+            <div><label for="c-variacion">Retraso extra, que desordena</label><output for="c-variacion"></output><input id="c-variacion" data-condicion="variacion" type="range" min="0" max="2000" step="20"></div>
+            <div><label for="c-perdida">Mensajes perdidos</label><output for="c-perdida"></output><input id="c-perdida" data-condicion="perdida" type="range" min="0" max="80" step="5"></div>
+            <div><label for="c-duplicados">Mensajes repetidos</label><output for="c-duplicados"></output><input id="c-duplicados" data-condicion="duplicados" type="range" min="0" max="80" step="5"></div>
+          </div>
+          <p id="trafico">Mensajes enviados: 0.</p>
+        </details>
+        <details id="detalle-operaciones">
+          <summary>Ver las últimas operaciones</summary>
+          <div class="tabla" tabindex="0" role="region" aria-label="Últimas operaciones">
+            <table>
+              <thead><tr><th scope="col">Reloj</th><th scope="col">Operación</th><th scope="col">Qué hace</th><th scope="col">Dónde está</th></tr></thead>
+              <tbody id="lista-operaciones" translate="no"></tbody>
+            </table>
+          </div>
+        </details>
+        <div class="empezar">
+          <p id="guardado">El dibujo se guarda en este navegador. Abre la página en otra pestaña y las dos irán a la par.</p>
+          <div>
+            <button class="boton suave chico" type="button" data-empezar="blanco">Empezar de cero</button>
+            <button class="boton suave chico" type="button" data-empezar="dibujo">Recuperar el dibujo inicial</button>
+          </div>
+        </div>
+      </div>
+      <p class="oculto" id="voz" aria-live="polite"></p>
+      <p class="oculto" id="ayuda-notas">Flechas para mover, con mayúsculas más deprisa. Intro para escribir, C para cambiar el color, F para traer al frente y Suprimir para borrar.</p>
+    </section>
+
+    <template id="plantilla-tablero">
+      <article class="tablero">
+        <header>
+          <div><h2 class="quien"></h2><p class="conexion">Cargando…</p></div>
+          <button class="boton suave corte" type="button">Cortar conexión</button>
+        </header>
+        <div class="lienzo" role="group" tabindex="-1" data-herramienta="lapiz">
+          <canvas aria-hidden="true"></canvas>
+          <canvas aria-hidden="true"></canvas>
+          <div class="notas"></div>
+          <p class="sin-red" hidden>Sin conexión</p>
+          <textarea class="editor" aria-label="Texto de la nota" maxlength="60" autocomplete="off" hidden></textarea>
+          <div class="acciones" role="group" aria-label="Elemento seleccionado" hidden>
+            <button type="button" data-accion="editar" aria-label="Escribir" title="Escribir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button>
+            <button type="button" data-accion="color" aria-label="Cambiar color" title="Cambiar color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11Z"/><path d="M12 17.5a3 3 0 0 0 3-3"/></svg></button>
+            <button type="button" data-accion="frente" aria-label="Traer al frente" title="Traer al frente"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="4" width="11" height="11" rx="2.5" fill="currentColor"/><path d="M5.5 9.5A1.5 1.5 0 0 0 4 11v7a2 2 0 0 0 2 2h7a1.5 1.5 0 0 0 1.5-1.5"/></svg></button>
+            <button type="button" data-accion="borrar" aria-label="Borrar" title="Borrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5"/></svg></button>
+          </div>
+        </div>
+        <div class="herramientas" role="group">
+          <button type="button" data-herramienta="lapiz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 19.5 1-4.5L16 4.5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9 18.5l-4.5 1ZM14 6.5l3.5 3.5"/></svg><span>Lápiz</span></button>
+          <button type="button" data-herramienta="nota" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a2 2 0 0 1 2 2v7.5l-5.5 5.5H6.5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM19.5 14H16a2 2 0 0 0-2 2v3.5"/></svg><span>Nota</span></button>
+          <button type="button" data-herramienta="mover" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M9.5 6 12 3.5 14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5 3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5"/></svg><span>Mover</span></button>
+          <button type="button" data-herramienta="borrar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 19.5-4-4a1.8 1.8 0 0 1 0-2.5l8.5-8.5a1.8 1.8 0 0 1 2.5 0l5 5a1.8 1.8 0 0 1 0 2.5l-7.5 7.5H8ZM8.5 8.5l7 7M12 19.5h8"/></svg><span>Borrar</span></button>
+          <button type="button" data-hacer="deshacer" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4.5 9l4 4M5 9h9a5.5 5.5 0 0 1 0 11h-4"/></svg><span>Deshacer</span></button>
+        </div>
+      </article>
+    </template>
+
+    <div class="explica">
+      <section>
+        <h2>Cómo funciona</h2>
+        <div>
+          <p>Cada pizarra tiene una copia completa del dibujo y no espera a nadie: lo que haces se aplica en el momento y se apunta como una operación. Crear una nota, alargar un trazo o cambiar un color son operaciones. El dibujo que ves es el resultado de aplicarlas todas.</p>
+          <p>Sincronizar consiste en que las dos copias acaben con las mismas operaciones. Da igual en qué orden lleguen o si alguna llega repetida: están pensadas para que el resultado sea idéntico. A una estructura así se la llama CRDT, un tipo de datos replicado sin conflictos, y este es propio, hecho para este proyecto.</p>
+          <p>La huella de cada pizarra resume en ocho cifras todo su estado, incluido lo borrado. Si coinciden, las dos copias tienen lo mismo.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Qué pasa cuando los dos tocan lo mismo</h2>
+        <div>
+          <p>Cada operación lleva un sello: un reloj lógico de Lamport y el nombre de quien la hizo. El reloj cuenta cambios: si alguien hace uno conociendo otro, el suyo lleva un número mayor. Con la hora del ordenador, un reloj adelantado ganaría siempre.</p>
+          <ul>
+            <li><strong>Mover, escribir, cambiar el color o el orden.</strong> Cada propiedad va por su cuenta y gana el sello mayor. Si Ana cambia el color de una nota mientras Leo la mueve, se conservan las dos cosas. La <code>x</code> y la <code>y</code> forman una sola propiedad, porque mezclar la de uno con la del otro daría un sitio que nadie eligió.</li>
+            <li><strong>Borrar y editar a la vez.</strong> Gana el borrado. La edición se aplica igualmente por debajo, así que, si quien borró lo deshace, la nota vuelve con lo último que se escribió.</li>
+            <li><strong>Borrar los dos.</strong> Cada persona pone su propia lápida, y el objeto reaparece cuando no queda ninguna. Que Ana deshaga su borrado no anula el de Leo.</li>
+            <li><strong>Alargar un trazo.</strong> Solo puede quien lo empezó, y sus puntos llegan en orden. Por eso no hace falta decidir cómo se mezclan.</li>
+          </ul>
+          <p>Deshacer tampoco rebobina el dibujo. Envía una operación nueva que compensa la tuya y, si la otra persona ha cambiado después esa misma propiedad, se salta ese paso y prueba con el anterior.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Cómo se ponen al día</h2>
+        <div>
+          <p>Las operaciones de cada participante van numeradas sin huecos. Para saber qué tiene alguien basta con un número por participante, el vector de versión:</p>
+          <pre tabindex="0" aria-label="Ejemplo de vectores de versión"><code translate="no">Ana tiene   { ana: 42, leo: 17 }
+Leo tiene   { ana: 39, leo: 21 }
+
+Ana envía   ana:40  ana:41  ana:42
+Leo envía   leo:18  leo:19  leo:20  leo:21</code></pre>
+          <p>Cuando un mensaje se pierde, el que envió no recibe el acuse y vuelve a preguntar. Si una operación llega antes que otra de la que depende, espera en una cola. Solo depende de dos: la anterior de su mismo autor y la que creó el objeto. Por eso no tiene que cargar con un vector de versión propio.</p>
+          <p>Entre pestañas se usa <code>BroadcastChannel</code>. Cada réplica reenvía solo lo que era nuevo para ella, y una operación es nueva una única vez, así que no se forman bucles. Cada vez que abres la página se crea un participante distinto: reutilizar el nombre podría repetir un número ya enviado con otro contenido.</p>
+          <p>Todo se guarda en IndexedDB, con la bitácora de Ana y la de Leo por separado. Si recargas durante un corte, lo que faltaba por enviar sigue pendiente.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Qué se prueba</h2>
+        <div>
+          <p>Que dos copias coincidan después de una prueba a mano dice poco. Las pruebas generan sesiones al azar, con semilla fija para poder repetir cualquier fallo:</p>
+          <ul>
+            <li>Tres réplicas crean, mueven, borran y deshacen con entregas a medias. Después reciben todo barajado y repetido, y deben acabar con el mismo estado.</li>
+            <li>Dos réplicas se sincronizan por una red que pierde, repite y desordena mensajes, con un corte en medio.</li>
+            <li>Deshacer nunca cambia un valor escrito por otra persona ni oculta un objeto suyo.</li>
+            <li>Después de un corte viajan solo las operaciones que faltan, y cuando las dos copias están al día se deja de enviar.</li>
+            <li>Guardar y cargar devuelve el mismo estado, y los datos dañados se descartan.</li>
+          </ul>
+          <p>Las pruebas encontraron un error real. Si Ana deshacía un movimiento y la nota volvía al sitio donde la había puesto Leo, el valor pasaba a contar como de Ana, y al seguir deshaciendo la nota desaparecía. Ahora un valor restaurado recuerda de quién era.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Qué le falta</h2>
+        <div>
+          <ul>
+            <li>La red entre Ana y Leo está simulada dentro de la página. No hay servidor, y la sincronización real se limita a las pestañas de un mismo navegador.</li>
+            <li>El historial solo crece. Las lápidas y las operaciones antiguas no se limpian, porque para hacerlo habría que saber que nadie las necesita ya.</li>
+            <li>El texto de una nota es un único valor. Si los dos lo escriben a la vez, queda uno de los dos textos, sin mezclarlos letra a letra.</li>
+            <li>Lo que se puede deshacer vive en memoria: al recargar, el dibujo sigue ahí, pero ya no puedes deshacer lo anterior. Tampoco hay botón de rehacer.</li>
+            <li>No hay identidad ni permisos. Con participantes de verdad, habría que firmar las operaciones para que nadie pudiera hacerse pasar por otro.</li>
+            <li>Las notas se manejan enteras con el teclado. Los trazos necesitan ratón, dedo o lápiz.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav aria-label="Siguiente proyecto"><a class="siguiente" href="/proyectos/oceano/"><span>Siguiente proyecto</span><strong>Un océano calculado en la tarjeta gráfica</strong></a></nav>
+</body>
+</html>

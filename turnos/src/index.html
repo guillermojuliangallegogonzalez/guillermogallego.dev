@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Turnos que se cuadran solos · Guillermo Gallego</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Planificador de turnos en Angular: un motor propio en TypeScript busca el cuadrante que cumple descansos, coberturas y ausencias, y explica lo que no se puede cumplir.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <!-- El texto va aquí y no en un componente: se lee antes de que arranque Angular, que solo pinta la demostración. -->
+  <a class="saltar" href="/proyectos/turnos/#demo">Saltar a la demostración</a>
+  <header class="cabecera"><a href="/">Guillermo Gallego</a><nav aria-label="Principal"><a href="/#proyectos">Proyectos</a><a href="/#contacto">Contacto</a></nav></header>
+  <main>
+    <div class="presenta">
+      <h1>Turnos que se cuadran solos</h1>
+      <p>Catorce personas, dos semanas y reglas que chocan entre sí. Pulsa un botón y mira cómo el motor reorganiza el cuadrante hasta que todo encaja. Si algo no puede encajar, te dice qué día falla y por qué.</p>
+    </div>
+    <section class="demo" id="demo" aria-label="Demostración" tabindex="-1">
+      <tn-planificador><p class="cargando">Cargando el planificador…</p></tn-planificador>
+      <noscript><p class="cargando">La demostración necesita JavaScript. Debajo tienes la explicación.</p></noscript>
+    </section>
+    <div class="explica">
+      <section>
+        <h2>Cómo funciona</h2>
+        <div>
+          <p>El ejemplo es una planta de hospital inventada, con nombres ficticios. Arranca con un borrador malo a propósito: una rotación semanal copiada sin mirar ausencias, descansos ni peticiones.</p>
+          <p>Las reglas duras no se negocian: gente suficiente en cada turno, 12 horas de descanso entre uno y otro, 5 días seguidos como máximo, un tope de turnos por persona y respeto a las ausencias. Las blandas se pueden incumplir, pero suman coste según el peso que les des.</p>
+          <p>Al pulsar el botón, el motor hace dos cosas:</p>
+          <ul>
+            <li>Construye un primer cuadrante día a día, dando cada puesto a quien puede hacerlo y lleva menos turnos.</li>
+            <li>Lo mejora con recocido simulado: intercambia días entre dos personas o cambia una casilla, y mira si el coste baja. Al principio también acepta cambios a peor, para no quedarse atascado. Según avanza, cada vez menos.</li>
+          </ul>
+          <p>Lo que se mueve en la cuadrícula es la solución que está probando en ese momento. Al terminar se queda con la mejor que haya visto.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Decisiones técnicas</h2>
+        <div>
+          <p><strong>Solo se recalcula lo que cambia.</strong> Mover un turno afecta a la cobertura de ese día y a los días vecinos de esa persona. El evaluador resta lo que aportaba ese entorno, aplica el cambio y vuelve a sumar. Todo se cuenta con enteros, así que no acumula errores de redondeo.</p>
+          <p><strong>El motor no sabe que existe Angular.</strong> Es TypeScript sin dependencias y corre en un Web Worker, para que la página responda mientras busca. La búsqueda es una función generadora: entrega el progreso cada cien mil cambios, y entre una entrega y otra el worker atiende si has pulsado «Detener».</p>
+          <p><strong>Misma semilla, mismo resultado.</strong> El azar sale de un generador propio y la búsqueda termina tras un número fijo de cambios, sin mirar el reloj. Un equipo lento tarda más, pero llega al mismo cuadrante.</p>
+          <p><strong>La interfaz vive de señales.</strong> Hay un único estado y casi todo lo demás se deriva de él con <code>computed</code>: los incumplimientos, los avisos, el resumen. Deshacer consiste en volver a poner el estado anterior. La aplicación no usa zone.js ni librerías de componentes.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Cuando no hay solución</h2>
+        <div>
+          <p>Antes de buscar, el planificador comprueba si el problema es imposible. Para cada día y cada grupo de turnos cuenta cuántas personas podrían cubrirlos, descontando ausencias y turnos fijados. Si hay menos personas que puestos, no existe solución y lo dice con nombres. Es una aplicación directa del teorema de Hall.</p>
+          <p>También detecta turnos fijados que se contradicen y quincenas en las que faltan manos en total. Puedes verlo con «Probar un caso imposible».</p>
+          <p>Si pulsas en un puesto sin cubrir, en las filas de debajo de la cuadrícula, verás por qué no lo hace cada persona: ausencia, descanso, días seguidos o máximo de turnos.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Qué se prueba</h2>
+        <div>
+          <ul>
+            <li>Que la evaluación rápida coincide con otra completa, escrita aparte, después de cada uno de miles de cambios al azar.</li>
+            <li>Que el caso de ejemplo acaba sin incumplimientos con varias semillas, y que repetir una semilla repite el cuadrante.</li>
+            <li>Que los turnos fijados y las ausencias se respetan siempre, y que el resultado nunca es peor que el punto de partida.</li>
+            <li>Que los casos imposibles señalan el día, los turnos y las personas correctas.</li>
+            <li>Que la cuadrícula se maneja con el teclado y que deshacer devuelve el estado anterior.</li>
+          </ul>
+        </div>
+      </section>
+      <section>
+        <h2>Hasta dónde llega</h2>
+        <div>
+          <p>El recocido simulado encuentra buenas soluciones, pero no demuestra que sean las mejores. Si termina con algún fallo y no hay una prueba de imposibilidad, puede que exista una solución que no ha encontrado. Para garantizar el óptimo haría falta un método exacto, como la programación con restricciones.</p>
+          <p>La comprobación de casos imposibles mira cada día por separado y el total de la quincena. Se le escapan los que solo fallan al encadenar varios días.</p>
+          <p>El planificador tampoco sabe qué turno hizo cada persona el día antes de empezar, no distingue categorías profesionales y no aplica ningún convenio concreto. Los datos no se guardan: al recargar vuelves al borrador.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav aria-label="Siguiente proyecto"><a class="siguiente" href="/proyectos/pizarra/"><span>Siguiente proyecto</span><strong>Una pizarra que sobrevive sin conexión</strong></a></nav>
+</body>
+</html>

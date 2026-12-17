@@ -1,0 +1,27 @@
+:host { display: grid; gap: 16px; align-content: start; }
+
+.titulo { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+h3 { font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
+.titulo p { color: var(--tenue); font-size: 16px; }
+.vacio { color: var(--tenue); font-size: 16px; }
+
+.opciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.opciones button { display: grid; justify-items: center; gap: 4px; min-height: 92px; padding: 8px 2px; border-radius: var(--radio-s); background: var(--superficie-2); font-size: 14px; line-height: 1.25; transition: background-color 0.2s; touch-action: manipulation; }
+.opciones button:hover { background: color-mix(in oklab, var(--tinta) 15%, var(--superficie)); }
+.opciones button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--tinta); }
+.nombre::first-letter { text-transform: uppercase; }
+.nombre { display: block; font-weight: 550; }
+.efecto { color: var(--tenue); white-space: nowrap; }
+
+.marcas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.marcas .boton { padding: 0 8px; white-space: nowrap; }
+
+.motivos { display: grid; gap: 10px; font-size: 16px; line-height: 1.45; }
+.motivos p { padding-left: 14px; border-left: 2px solid var(--cobre-vivo); }
+.motivos .bien { border-color: var(--turno-noche); color: var(--tenue); }
+
+@media (max-width: 720px) {
+  :host { gap: 12px; }
+  .motivos { max-height: 108px; overflow-y: auto; overscroll-behavior: contain; }
+  .opciones button { min-height: 84px; }
+}

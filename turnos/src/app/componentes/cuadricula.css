@@ -1,0 +1,66 @@
+:host { display: block; min-width: 0; }
+
+.marco { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-left: 190px; padding-bottom: 6px; }
+
+table { --hueco: 4px; width: 100%; border-collapse: separate; border-spacing: var(--hueco); font-size: 16px; }
+
+th { font-weight: 450; text-align: left; white-space: nowrap; }
+thead th { padding: 4px 0 8px; font-size: 14px; line-height: 1.25; color: var(--tenue); text-align: center; }
+thead b { display: block; font-size: 17px; font-weight: 550; color: var(--tinta); }
+thead .finde { background: linear-gradient(var(--superficie-2), var(--superficie-2)); border-radius: 10px; }
+
+/* Columna de nombres fija al desplazar en horizontal */
+th[scope='row'], .esquina { position: sticky; left: 0; z-index: 2; min-width: 168px; padding: 0 14px 0 4px; background: var(--superficie); box-shadow: calc(-1 * var(--hueco)) 0 0 var(--superficie), var(--hueco) 0 0 var(--superficie); }
+thead .esquina { text-align: left; vertical-align: bottom; }
+th.pasada { text-decoration: underline 2px var(--cobre-vivo); text-underline-offset: 5px; }
+
+td {
+  position: relative; height: 44px; min-width: 44px; padding: 0; border-radius: 10px; text-align: center;
+  font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  scroll-margin-block: 24px; transition: background-color 0.3s linear, color 0.3s linear, box-shadow 0.2s;
+}
+td:focus-visible, td[aria-selected='true'] { outline: 3px solid var(--tinta); outline-offset: 2px; border-radius: 10px; z-index: 1; }
+
+.manana { background-color: var(--turno-manana); color: var(--sobre-tinta); }
+.tarde { background-color: var(--turno-tarde); color: var(--sobre-tinta); }
+.noche { background-color: var(--turno-noche); color: var(--tinta); }
+.libre { background-color: var(--turno-libre); color: var(--tenue); font-weight: 400; }
+.ausente { background: var(--trama-ausente) var(--turno-libre); color: var(--tinta); font-weight: 500; }
+
+/* Aro por dentro: vivo en el borde y un hueco oscuro que lo separa de cualquier turno */
+.fallo { box-shadow: inset 0 0 0 2.5px var(--cobre-vivo), inset 0 0 0 5px var(--superficie); }
+.fijado .letra { text-decoration: underline 2px; text-underline-offset: 4px; }
+
+.letra { display: inline-block; animation: entra 0.32s var(--salida); }
+@keyframes entra { from { opacity: 0; transform: translateY(45%) scale(0.7); } }
+
+/* Al arrancar, el cambio recorre los días de izquierda a derecha */
+.arranque td { transition-delay: calc(var(--dia, 0) * 18ms); }
+.en-marcha td { cursor: progress; }
+
+/* Al terminar sin fallos, una onda de luz cruza la cuadrícula una sola vez */
+.completo tbody:not(.coberturas) td::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--tinta); opacity: 0; pointer-events: none;
+  animation: onda 0.9s ease-out calc(var(--orden) * 32ms);
+}
+@keyframes onda { 25% { opacity: 0.42; } }
+
+.coberturas th { color: var(--tenue); font-size: 15px; }
+.coberturas tr:first-child > * { border-top: 10px solid transparent; background-clip: padding-box; }
+.coberturas tr:first-child td { height: 54px; }
+.coberturas td { font-size: 15px; font-weight: 450; font-variant-numeric: tabular-nums; color: var(--tenue); }
+.coberturas .falta { color: var(--tinta); font-weight: 650; box-shadow: inset 0 0 0 2.5px var(--cobre-vivo); }
+.turno { display: inline-block; }
+.turno::first-letter { text-transform: uppercase; }
+
+@media (max-width: 720px) {
+  .marco { scroll-padding-left: 126px; }
+  th[scope='row'], .esquina { min-width: 104px; max-width: 118px; padding-right: 8px; font-size: 15px; white-space: normal; line-height: 1.15; }
+  /* El panel ocupa el borde inferior de la pantalla: la casilla enfocada queda por encima */
+  td { scroll-margin-bottom: 340px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  td { transition: none; }
+  .letra, .completo tbody:not(.coberturas) td::after { animation: none; }
+}

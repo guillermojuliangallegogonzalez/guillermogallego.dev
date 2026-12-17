@@ -1,0 +1,77 @@
+<h2 class="oculto">Planificador</h2>
+<div class="barra">
+  <div class="acciones">
+    <button type="button" class="boton principal" (click)="pulsarPrincipal()">
+      {{ estado.ocupado() ? 'Detener' : 'Cuadrar turnos' }}
+    </button>
+    <button
+      type="button"
+      class="boton suave"
+      [disabled]="!estado.puedeDeshacer()"
+      (click)="estado.deshacer()"
+    >
+      Deshacer
+    </button>
+    <button
+      type="button"
+      class="boton suave"
+      [disabled]="estado.ocupado()"
+      (click)="estado.volverAlBorrador()"
+    >
+      Volver al borrador
+    </button>
+    <button
+      type="button"
+      class="boton suave"
+      [disabled]="estado.ocupado()"
+      (click)="estado.probarCasoImposible()"
+    >
+      Probar un caso imposible
+    </button>
+  </div>
+  <div class="avance" aria-hidden="true" [class.visible]="estado.ocupado()">
+    <span [style.transform]="'scaleX(' + estado.avance() + ')'"></span>
+  </div>
+</div>
+<p class="oculto" aria-live="polite">{{ estado.anuncio() }}</p>
+
+<div class="mesa">
+  <div class="principal-mesa">
+    <tn-cuadricula (editar)="editar()" />
+    <ul class="leyenda" aria-label="Leyenda">
+      <li><span class="muestra turno-1" aria-hidden="true">M</span>Mañana, de 8 a 15</li>
+      <li><span class="muestra turno-2" aria-hidden="true">T</span>Tarde, de 15 a 22</li>
+      <li><span class="muestra turno-3" aria-hidden="true">N</span>Noche, de 22 a 8</li>
+      <li><span class="muestra turno-0" aria-hidden="true">L</span>Libre</li>
+      <li><span class="muestra muestra-ausente" aria-hidden="true">A</span>Ausente</li>
+      <li>
+        <span class="muestra turno-0 muestra-fallo" aria-hidden="true"></span>Incumple una regla
+      </li>
+      <li><span class="muestra turno-0 muestra-fijado" aria-hidden="true">M</span>Fijado a mano</li>
+    </ul>
+    <p class="ayuda" id="ayuda-teclado">
+      Con teclado: flechas para moverte, M, T, N o L para poner un turno, F para fijar, A para
+      marcar ausencia, Intro para abrir los botones y Control o Comando más Z para deshacer.
+    </p>
+  </div>
+
+  <aside class="lateral" aria-label="Estado y casilla elegida">
+    <div class="recuento">
+      <p class="cifra">
+        <strong>{{ estado.incumplimientos().length }}</strong>
+        {{ estado.incumplimientos().length === 1 ? 'incumplimiento' : 'incumplimientos' }}
+      </p>
+      <p>{{ situacion() }}</p>
+      <p>Coste de las reglas blandas: {{ estado.costeBlandas() }}</p>
+    </div>
+    <tn-curva-coste [puntos]="estado.curva()" [avance]="estado.avance()" />
+    <tn-panel-casilla [class.abierto]="estado.panelAbierto()" (cerrar)="cerrarPanel()" />
+  </aside>
+</div>
+
+<div class="detalle">
+  <tn-diagnostico (irA)="cuadricula().irA($event.fila, $event.dia)" />
+  <tn-ajustes />
+</div>
+
+<tn-resumen class="bloque" />

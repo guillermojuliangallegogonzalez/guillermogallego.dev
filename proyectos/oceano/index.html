@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Un océano calculado en la tarjeta gráfica · Guillermo Gallego</title>
+  <meta name="description" content="Simulación de agua con hasta un millón de partículas calculadas en la GPU con WebGL: ecuación de ondas, oleaje y espuma que responden al cursor.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/estilo/proyecto.css">
+  <link rel="stylesheet" href="/src/oceano/oceano.css">
+  <script type="module" src="/src/oceano/main.ts"></script>
+</head>
+<body>
+  <a class="saltar" href="#demo">Saltar a la demostración</a>
+  <header class="cabecera"><a href="/">Guillermo Gallego</a><nav aria-label="Principal"><a href="/#proyectos">Proyectos</a><a href="/#contacto">Contacto</a></nav></header>
+  <main>
+    <div class="presenta">
+      <h1>Un océano calculado en la tarjeta gráfica</h1>
+      <p>Pasa el cursor por el agua o tócala con el dedo. Cada punto es una partícula con su posición y su velocidad, recalculadas sesenta veces por segundo.</p>
+    </div>
+    <section class="demo" id="demo" aria-label="Demostración">
+      <div class="marco">
+        <canvas id="mar" role="img" aria-label="Mar nocturno hecho de partículas, con un eclipse al fondo. El agua se ondula donde pasa el cursor."></canvas>
+        <div class="datos"><div><strong id="cuantas">0</strong>partículas</div><div><strong id="ritmo">–</strong>imágenes por segundo</div></div>
+      </div>
+      <div class="mandos">
+        <fieldset><legend>Partículas</legend>
+          <label><input type="radio" name="cantidad" value="256">65.536</label>
+          <label><input type="radio" name="cantidad" value="512">262.144</label>
+          <label><input type="radio" name="cantidad" value="1024">1.048.576</label>
+        </fieldset>
+        <label class="fuerza">Viento <input type="range" id="viento" min="0" max="2" step="0.05" value="1"></label>
+        <div class="acciones"><button type="button" class="boton chico suave" id="pausa">Pausar</button><button type="button" class="boton chico" id="ola">Lanzar una ola</button></div>
+      </div>
+      <p id="aviso" role="alert" hidden>Tu navegador no deja usar la tarjeta gráfica para calcular, así que el océano no puede moverse aquí. Debajo tienes la explicación de cómo funciona.</p>
+    </section>
+    <div class="explica">
+      <section><h2>Dos simulaciones, una encima de otra</h2><div>
+        <p>La primera es la superficie. Una rejilla de 256 × 256 celdas guarda la altura del agua y la velocidad a la que sube o baja. En cada paso, cada celda mira a sus cuatro vecinas y se acerca a ellas: es la ecuación de ondas, y de ahí salen los círculos que se abren y se cruzan.</p>
+        <p>La segunda son las partículas. Cada una flota sobre esa superficie hasta que el agua sube demasiado deprisa. Entonces se suelta, vuela con la gravedad y vuelve a su sitio al caer. Eso es la espuma.</p>
+        <p>El oleaje de fondo no se simula: es una suma de cuatro olas de Gerstner, una fórmula que mueve el agua también en horizontal y por eso afila las crestas.</p>
+      </div></section>
+      <section><h2>Por qué en la tarjeta gráfica</h2><div>
+        <p>Posiciones y velocidades viven en texturas. Un programa lee la textura del paso anterior y escribe la del siguiente, y luego se intercambian. Los datos nunca vuelven a JavaScript, que solo indica dónde has tocado.</p>
+        <pre tabindex="0"><code>float vecinos = izquierda + derecha + arriba + abajo;
+float aceleracion = c * c * (vecinos - 4.0 * altura) / (celda * celda);
+velocidad += aceleracion * paso;
+altura    += velocidad * paso;</code></pre>
+      </div></section>
+      <section><h2>Decisiones que se notan</h2><div><ul>
+        <li><strong>Paso de tiempo fijo.</strong> La simulación avanza en pasos de 1/60 de segundo, de modo que el mar va igual de rápido en una pantalla de 60 Hz que en una de 120.</li>
+        <li><strong>Dos subpasos para las ondas.</strong> Si una onda cruza más de una celda en un paso, la simulación explota. Partirlo en dos la mantiene estable con esta velocidad y esta rejilla.</li>
+        <li><strong>Bordes que absorben.</strong> Cerca de la orilla el agua se frena, y las ondas mueren en vez de rebotar contra una pared invisible.</li>
+        <li><strong>Brillo repartido.</strong> Con más partículas, cada una brilla menos. Así puedes cambiar la cantidad sin que la imagen se queme.</li>
+      </ul></div></section>
+      <section><h2>Lo que no hace</h2><div>
+        <p>La superficie es un mapa de alturas: cada punto tiene una sola altura, así que no hay olas que rompan ni agua bajo el agua. Las partículas no chocan entre ellas. Para eso haría falta un método de fluidos completo, como SPH o FLIP, mucho más caro.</p>
+        <p>El millón de partículas pide una gráfica moderna. El contador muestra el ritmo real de tu equipo.</p>
+      </div></section>
+    </div>
+  </main>
+  <nav aria-label="Siguiente proyecto"><a class="siguiente" href="/proyectos/sql/"><span>Siguiente proyecto</span><strong>Una base de datos SQL escrita desde cero</strong></a></nav>
+</body>
+</html>

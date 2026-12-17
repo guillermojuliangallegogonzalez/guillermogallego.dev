@@ -1,0 +1,87 @@
+<div class="marco">
+  <table
+    #tabla
+    role="grid"
+    aria-label="Cuadrante de turnos, personas por días"
+    aria-describedby="ayuda-teclado"
+    [attr.aria-busy]="estado.ocupado()"
+    [class.en-marcha]="estado.ocupado()"
+    [class.arranque]="estado.ocupado() && estado.avance() < 0.08"
+    [class.completo]="estado.resultado()?.tipo === 'completo'"
+    (click)="pulsar($event)"
+    (keydown)="teclear($event)"
+  >
+    <thead>
+      <tr>
+        <th scope="col" class="esquina">Persona</th>
+        @for (dia of dias; track $index) {
+          <th scope="col" [class.finde]="dia.finde">
+            <span aria-hidden="true"
+              >{{ dia.corto }} <b>{{ dia.numero }}</b></span
+            >
+            <span class="oculto">{{ dia.largo }}</span>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (fila of filas(); track fila.nombre; let f = $index) {
+        <tr>
+          <th scope="row" [class.pasada]="fila.pasada">
+            {{ fila.nombre }}
+            @if (fila.pasada) {
+              <span class="oculto">, supera su máximo de turnos</span>
+            }
+          </th>
+          @for (celda of fila.celdas; track celda.indice; let d = $index) {
+            <td
+              role="gridcell"
+              [class]="celda.clase"
+              [class.fijado]="celda.fijado"
+              [class.fallo]="celda.fallo"
+              [style.--orden]="f + d"
+              [style.--dia]="d"
+              [attr.data-fila]="f"
+              [attr.data-dia]="d"
+              [attr.tabindex]="esActiva(f, d) ? 0 : -1"
+              [attr.aria-selected]="esActiva(f, d) && estado.panelAbierto()"
+              [attr.aria-label]="celda.etiqueta"
+            >
+              <!-- Al cambiar la letra se crea otro elemento y su animación de entrada se repite. -->
+              @for (letra of [celda.letra]; track letra) {
+                <span class="letra">{{ letra }}</span>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+    <tbody class="coberturas">
+      @for (fila of coberturas(); track fila.turno; let t = $index) {
+        <tr>
+          <th scope="row">
+            <span class="oculto">Cobertura, </span><span class="turno">{{ fila.nombre }}</span>
+          </th>
+          @for (puesto of fila.puestos; track $index; let d = $index) {
+            <td
+              role="gridcell"
+              [class.falta]="puesto.hay < puesto.hacenFalta"
+              [attr.data-fila]="filas().length + t"
+              [attr.data-dia]="d"
+              [attr.tabindex]="esActiva(filas().length + t, d) ? 0 : -1"
+              [attr.aria-selected]="esActiva(filas().length + t, d) && estado.panelAbierto()"
+              [attr.aria-label]="
+                puesto.hay +
+                ' de ' +
+                puesto.hacenFalta +
+                (puesto.hay < puesto.hacenFalta ? ', falta gente' : '')
+              "
+            >
+              {{ puesto.hay }}/{{ puesto.hacenFalta }}
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,45 @@
+<h3>Qué importa más</h3>
+<p class="nota">De 0 a 10. Mueve un peso y vuelve a cuadrar: el motor buscará otro equilibrio.</p>
+
+@for (regla of reglas; track regla.clave) {
+  <div class="regla">
+    <label [for]="'peso-' + regla.clave">{{ regla.nombre }}</label>
+    <output [for]="'peso-' + regla.clave">{{ estado.pesos()[regla.clave] }}</output>
+    <input
+      type="range"
+      min="0"
+      max="10"
+      step="1"
+      [id]="'peso-' + regla.clave"
+      [name]="regla.clave"
+      [value]="estado.pesos()[regla.clave]"
+      [style.--parte]="estado.pesos()[regla.clave] * 10 + '%'"
+      [disabled]="estado.ocupado()"
+      [attr.aria-describedby]="'detalle-' + regla.clave"
+      (input)="mover(regla.clave, $event)"
+      (change)="estado.terminarGesto()"
+    />
+    <p [id]="'detalle-' + regla.clave">
+      {{ regla.detalle }} Ahora penaliza {{ estado.revision().desglose[regla.clave] }}.
+    </p>
+  </div>
+}
+
+<div class="semilla">
+  <label for="semilla">Semilla</label>
+  <input
+    id="semilla"
+    name="semilla"
+    type="number"
+    inputmode="numeric"
+    autocomplete="off"
+    min="0"
+    max="999999"
+    step="1"
+    required
+    [value]="estado.semilla()"
+    [disabled]="estado.ocupado()"
+    (change)="cambiarSemilla($event)"
+  />
+  <p>Con la misma semilla y los mismos datos sale siempre el mismo cuadrante.</p>
+</div>

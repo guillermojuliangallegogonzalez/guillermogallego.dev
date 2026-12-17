@@ -1,0 +1,36 @@
+<h3>Qué falla y por qué</h3>
+
+@if (imposibles().length > 0) {
+  <div class="imposible">
+    <p>
+      <strong>Así no tiene solución.</strong> El motor hará lo que pueda, pero algo quedará sin
+      cubrir.
+    </p>
+    @for (texto of imposibles(); track texto) {
+      <p>{{ texto }}</p>
+    }
+  </div>
+}
+@if (sinPrueba()) {
+  <p class="nota">
+    El motor no ha encontrado una solución completa. Eso no demuestra que no exista: prueba con otra
+    semilla o suelta algún turno fijado.
+  </p>
+}
+
+@if (fallos().length > 0) {
+  <ul>
+    @for (fallo of fallos(); track fallo.texto) {
+      <li>
+        <button type="button" [disabled]="estado.ocupado()" (click)="irA.emit(fallo.casilla)">
+          {{ fallo.texto }}
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="nota">
+    Todos los turnos están cubiertos, con descanso suficiente y sin pasar de ningún máximo. Cambia
+    una casilla a mano y aquí verás qué se rompe.
+  </p>
+}

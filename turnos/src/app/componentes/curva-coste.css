@@ -1,0 +1,14 @@
+figure { display: grid; gap: 10px; }
+figcaption { display: flex; gap: 18px; font-size: 14px; color: var(--tenue); }
+.clave::before { content: ''; display: inline-block; width: 18px; height: 0; margin-right: 8px; vertical-align: middle; border-top: 3px solid var(--cobre); border-radius: 2px; }
+.clave.probando::before { border-top: 1.5px solid var(--tenue); }
+
+.grafica { position: relative; height: 132px; margin: 8px 0 8px 52px; }
+svg { width: 100%; height: 100%; overflow: visible; touch-action: pan-y; }
+polyline, line { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+polyline.mejor { stroke: var(--cobre); stroke-width: 2.5; }
+polyline.probando { stroke: var(--tenue); stroke-width: 1.2; opacity: 0.75; }
+.guia { stroke: var(--borde); stroke-width: 1; }
+.cursor { stroke: var(--tinta); stroke-width: 1; }
+.marca { position: absolute; right: calc(100% + 10px); transform: translateY(-50%); font-size: 14px; line-height: 1; white-space: nowrap; color: var(--tenue); font-variant-numeric: tabular-nums; }
+p { font-size: 14px; line-height: 1.4; color: var(--tenue); font-variant-numeric: tabular-nums; min-height: 2.8em; }

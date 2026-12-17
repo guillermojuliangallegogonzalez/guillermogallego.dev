@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base de datos SQL desde cero · Guillermo Gallego</title>
+  <meta name="description" content="Un motor SQL escrito en TypeScript sin librerías: analizador, índices en árbol B+, planificador y ejecución paso a paso en el navegador.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/estilo/proyecto.css">
+  <link rel="stylesheet" href="/src/sql/sql.css">
+  <script type="module" src="/src/sql/main.ts"></script>
+</head>
+<body>
+  <a class="saltar" href="#demo">Saltar a la demostración</a>
+  <header class="cabecera"><a href="/">Guillermo Gallego</a><nav aria-label="Principal"><a href="/#proyectos">Proyectos</a><a href="/#contacto">Contacto</a></nav></header>
+  <main>
+    <div class="presenta">
+      <h1>Una base de datos SQL escrita desde cero</h1>
+      <p>Escribe una consulta y mira qué decide el motor: cómo la entiende, qué índice elige y qué páginas lee hasta encontrar el dato.</p>
+    </div>
+    <section class="demo" id="demo" aria-label="Demostración">
+      <div class="banco">
+        <div class="panel consola">
+          <div id="ejemplos" role="group" aria-label="Consultas de ejemplo"></div>
+          <form id="formulario">
+            <label class="oculto" for="sql">Consulta SQL</label>
+            <div class="editor">
+              <pre id="copia" aria-hidden="true"></pre>
+              <textarea id="sql" name="sql" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no" aria-describedby="fallo"></textarea>
+            </div>
+            <p id="fallo" role="alert" hidden></p>
+            <div class="acciones">
+              <button class="boton" type="submit">Ejecutar consulta</button>
+              <button class="boton suave" type="button" id="restaurar">Restaurar datos</button>
+              <span id="atajo"></span>
+            </div>
+          </form>
+          <p id="estado" role="status"></p>
+          <div class="resultado" id="resultado" role="region" aria-label="Resultado de la consulta" tabindex="0"></div>
+          <details class="esquema">
+            <summary>Tablas que puedes consultar</summary>
+            <div id="tablas"></div>
+          </details>
+        </div>
+        <div class="panel recorrido" id="recorrido">
+          <h2 id="titulo-recorrido" tabindex="-1">Camino por el índice</h2>
+          <p id="texto-recorrido"></p>
+          <canvas id="lienzo-arbol" role="img" aria-label="Árbol del índice"></canvas>
+          <canvas id="lienzo-tabla" role="img" aria-label="Páginas de la tabla" hidden></canvas>
+          <ol id="pasos"></ol>
+          <button class="boton suave chico" type="button" id="repetir">Repetir el recorrido</button>
+        </div>
+      </div>
+      <div class="panel comparacion" id="comparacion">
+        <header>
+          <h2>Páginas leídas con el índice y sin él</h2>
+          <button type="button" role="switch" aria-checked="true" id="interruptor"><span>Índice <span id="nombre-indice" translate="no"></span></span><span class="palanca" aria-hidden="true"></span></button>
+          <p id="nota-primario" hidden>Es el índice de la clave primaria y no se puede quitar, pero aquí tienes la misma consulta medida sin usarlo.</p>
+        </header>
+        <div class="lados">
+          <div class="lado" id="lado-sin">
+            <h3>Sin el índice <span class="en-marcha">Así se ha ejecutado</span></h3>
+            <p class="cifra"></p>
+            <p class="desglose"></p>
+            <canvas role="img" aria-label="Páginas leídas sin el índice"></canvas>
+            <p class="leyenda"></p>
+          </div>
+          <div class="lado" id="lado-con">
+            <h3>Con el índice <span class="en-marcha">Así se ha ejecutado</span></h3>
+            <p class="cifra"></p>
+            <p class="desglose"></p>
+            <canvas role="img" aria-label="Páginas leídas con el índice"></canvas>
+            <p class="leyenda"></p>
+          </div>
+        </div>
+        <p id="conclusion"></p>
+      </div>
+      <div class="panel plan" id="plan">
+        <h2>El plan que ha elegido el motor</h2>
+        <p>Se lee de dentro hacia fuera: cada operación recibe las filas de las que cuelgan de ella.</p>
+        <div id="nodos"></div>
+      </div>
+    </section>
+    <div class="explica">
+      <section>
+        <h2>Cómo funciona</h2>
+        <div>
+          <p>El texto que escribes se parte en palabras y signos, y un analizador de descenso recursivo lo convierte en un árbol. Si algo no encaja, el error señala la línea y la columna exactas.</p>
+          <p>Después se comprueban las columnas y los tipos, y el planificador decide cómo leer cada tabla y en qué orden unirlas. Por último, los operadores del plan se piden filas unos a otros, de una en una. Así un <code>LIMIT</code> puede parar la lectura en cuanto tiene bastante.</p>
+          <p>Las filas viven en páginas de 1 KB. Cada vez que un operador abre una página o un nodo del índice, suma uno. De ese contador salen todas las cifras de arriba, y el dibujo del árbol usa los nodos que la consulta ha visitado de verdad.</p>
+          <p>Los datos son ficticios: 20.000 viajes en la red de autobuses de una ciudad inventada, Vallebruma. Se generan al abrir la página con una semilla fija, así que siempre salen los mismos.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Cómo elige entre la tabla y el índice</h2>
+        <div>
+          <p>El planificador guarda estadísticas de cada columna: cuántos valores distintos tiene, cuántos nulos y una muestra ordenada. Con eso estima cuántas filas cumplirán la condición y cuántas páginas costará llegar a ellas por cada camino.</p>
+          <p>También mide si las filas vecinas en el índice están juntas en la tabla, lo que Oracle llama <span lang="en">clustering factor</span>. Los viajes se guardan por orden de fecha: una mañana entera ocupa unas pocas páginas seguidas, mientras que los viajes de una tarjeta están repartidos por toda la tabla.</p>
+          <p>Por eso un índice a veces sobra. Si la condición deja pasar a la mayoría de las filas, usarlo obliga a leer el árbol y además casi todas las páginas. Pruébalo con «Cuando el índice no compensa».</p>
+          <p>Para las uniones compara tres métodos: buscar en un índice por cada fila, construir una tabla hash con el lado pequeño o comparar todas con todas. El orden de las tablas lo resuelve con programación dinámica, hasta ocho tablas.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Decisiones técnicas</h2>
+        <div>
+          <ul>
+            <li>Cada entrada del índice es la pareja de clave y dirección de la fila. Las claves pueden repetirse, pero las parejas no, y eso permite borrar la entrada exacta aunque varios viajes compartan tarjeta.</li>
+            <li>Las hojas del árbol B+ están enlazadas. Un rango baja una sola vez desde la raíz y luego avanza de hoja en hoja.</li>
+            <li>Las direcciones que da el índice se ordenan por página antes de ir a la tabla. Así cada búsqueda abre una página una sola vez, a cambio de perder el orden del índice.</li>
+            <li><code>NULL</code> sigue la lógica de tres valores de SQL: una comparación con <code>NULL</code> queda en desconocido, y <code>WHERE</code> solo deja pasar lo verdadero. Por eso <code>NOT IN</code> con un nulo en la lista no devuelve nada.</li>
+            <li><code>UPDATE</code> reúne todas las filas antes de cambiar la primera. Si una crece y se muda de página durante el recorrido, podría aparecer otra vez y modificarse dos veces.</li>
+            <li>Las condiciones se convierten en funciones de JavaScript antes de empezar, para no recorrer el árbol sintáctico en cada fila.</li>
+          </ul>
+        </div>
+      </section>
+      <section>
+        <h2>Qué comprueban las pruebas</h2>
+        <div>
+          <ul>
+            <li>El árbol B+ recibe miles de inserciones y borrados al azar, con semilla fija y cinco tamaños de nodo. Se compara con un <code>Map</code> y se revisa que siga equilibrado, ordenado y con las hojas bien enlazadas.</li>
+            <li>400 filtros generados al azar se ejecutan leyendo la tabla y forzando cada índice. Los resultados tienen que coincidir con los de una función de JavaScript que no usa el motor.</li>
+            <li>120 uniones de tres tablas se contrastan con tres bucles anidados. La prueba falla si el azar no ha pasado por los tres métodos de unión.</li>
+            <li>2.500 operaciones mezcladas de <code>INSERT</code>, <code>UPDATE</code> y <code>DELETE</code> dejan la tabla y sus índices igual que una copia sencilla en memoria.</li>
+            <li>Más de treinta consultas con fallos de sintaxis, de nombres o de tipos comprueban el mensaje y el trozo de texto que señala.</li>
+          </ul>
+        </div>
+      </section>
+      <section>
+        <h2>Qué no hace</h2>
+        <div>
+          <ul>
+            <li>Vive en memoria: al recargar la página se pierden los cambios. Las páginas son una división lógica con el tamaño calculado, y no se escriben en disco.</li>
+            <li>No hay transacciones ni varios usuarios a la vez. Una sentencia que falla no deja cambios a medias, pero no puedes agrupar varias y deshacerlas.</li>
+            <li>No simula una caché: si una unión vuelve a la misma página, cuenta otra vez. Un motor real tendría en memoria los nodos altos del árbol y leería menos.</li>
+            <li>Solo tiene <code>INNER JOIN</code>. Faltan <code>LEFT JOIN</code>, subconsultas, vistas, funciones de texto y fecha, índices de varias columnas y claves ajenas.</li>
+            <li>No aprovecha el índice para ahorrarse un <code>ORDER BY</code>, ni combina dos índices para un <code>OR</code>.</li>
+            <li>El texto se ordena por código de carácter, así que la «ñ» queda detrás de la «z».</li>
+            <li>Comparte hilo con la página. Para no bloquearla, corta las consultas que pasan de dos millones y medio de filas intermedias.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav aria-label="Siguiente proyecto"><a class="siguiente" href="/proyectos/turnos/"><span>Siguiente proyecto</span><strong>Turnos que se cuadran solos</strong></a></nav>
+</body>
+</html>
