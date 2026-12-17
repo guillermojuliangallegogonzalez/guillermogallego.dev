@@ -36,6 +36,18 @@
 .detalle { position: relative; z-index: 6; background: var(--noche); padding: clamp(90px, 11vw, 180px) var(--lado) 1px; }
 .detalle h2 { font-size: clamp(34px, 4.4vw, 72px); line-height: 1.02; letter-spacing: -0.042em; max-width: 13em; }
 .bloque { max-width: 1440px; margin: 0 auto clamp(90px, 10vw, 170px); }
+.apunte { margin-top: 24px; max-width: 46ch; color: var(--tenue); font-size: clamp(17px, 1.35vw, 21px); line-height: 1.45; }
+.capas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: clamp(36px, 4vw, 64px); }
+.capa { display: flex; flex-direction: column; min-width: 0; padding: 14px; border-radius: 34px; background: var(--superficie); }
+.capa.ancha { grid-column: 1 / -1; background: linear-gradient(100deg, color-mix(in oklab, var(--cobre) 13%, var(--superficie)), var(--superficie) 70%); }
+.capa img { width: 100%; height: auto; }
+.capa:not(.ancha) img { aspect-ratio: 5 / 3; object-fit: cover; object-position: 0 0; border-radius: var(--radio); }
+.capa .texto { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 26px 18px 16px; }
+.capa h3 { font-size: clamp(24px, 2.1vw, 34px); line-height: 1.1; letter-spacing: -0.03em; }
+.capa p { margin-top: 12px; max-width: 54ch; color: var(--tenue); }
+.capa .vias { gap: 8px; margin-top: 24px; }
+.capa.ancha .texto { flex-direction: row; align-items: flex-end; gap: 24px 48px; }
+.capa.ancha .vias { flex: none; margin: 0; }
 .trayecto { list-style: none; padding: 0; margin-top: clamp(36px, 4vw, 64px); display: grid; gap: 12px; }
 .trayecto li { display: grid; grid-template-columns: 3fr 5fr 6fr; gap: 8px 32px; align-items: baseline; padding: 28px 32px; border-radius: var(--radio); background: var(--superficie); }
 .trayecto h3 { font-size: clamp(21px, 1.7vw, 26px); letter-spacing: -0.02em; line-height: 1.2; }
@@ -65,6 +77,12 @@
   .luces > span { display: none; }
   .luces button { padding: 0 14px; }
   #pausa { min-width: 88px; }
+  .capas { grid-template-columns: 1fr; }
+  .capa { padding: 10px; border-radius: 30px; }
+  .capa:not(.ancha) img { aspect-ratio: 1; }
+  /* El grafo se enseña entero, sin la frase de arriba */
+  .capa:not(.ancha) img[src*='senales'] { aspect-ratio: 394 / 665; object-position: 0 100%; }
+  .capa .texto, .capa.ancha .texto { flex-direction: column; align-items: flex-start; padding: 22px 12px 14px; }
   .trayecto li { grid-template-columns: 1fr; padding: 24px; }
   .saberes { grid-template-columns: 1fr; }
   .contacto::after { content: ''; position: absolute; z-index: -1; inset: 40% 0 0; background: linear-gradient(transparent, var(--noche) 45%); pointer-events: none; }

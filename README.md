@@ -16,6 +16,8 @@ El código de [mi portfolio](https://www.guillermogallego.dev): una portada en 3
 | [Pizarra](#pizarra-sin-conexión) | Junta los cambios de dos personas que han perdido la conexión | [`src/pizarra/crdt/replica.ts`](src/pizarra/crdt/replica.ts) |
 | [Océano](#océano-en-la-gpu) | Simula hasta un millón de partículas en la tarjeta gráfica | [`src/oceano/mar.ts`](src/oceano/mar.ts) |
 
+La portada enlaza también tres proyectos con su propio repositorio: [La última entrada](https://github.com/guillermojuliangallegogonzalez/ultima-entrada) (Spring Boot), [Grafo de señales](https://github.com/guillermojuliangallegogonzalez/grafo-de-senales) (Angular) y [Revisor de PL/SQL](https://github.com/guillermojuliangallegogonzalez/revisor-plsql).
+
 ## Arrancar
 
 Hace falta Node 22 o posterior.
